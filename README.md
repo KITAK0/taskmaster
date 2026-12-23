@@ -3,8 +3,9 @@
 A job control daemon in the spirit of [supervisord](http://supervisord.org/), written in Python for the 42 Taskmaster project.
 It starts and supervises long-running programs from a YAML configuration file, restarts them according to policy, logs what happens, and lets you control everything from a shell.
 
-> **Status:** Phase 1 complete — configuration loading and validation are implemented (`taskmaster.config`, `taskmaster.model`) with unit tests. `taskmaster -c FILE` currently validates the configuration; process supervision and the daemon arrive in later phases. See [ROADMAP.md](ROADMAP.md).
+> **Status:** Phase 2 complete — configuration loading/validation (`taskmaster.config`, `taskmaster.model`) and the OS process layer (`taskmaster.process`: spawn, poll, group signals, non-blocking SIGTERM → SIGKILL escalation) are implemented and tested. `taskmaster -c FILE` still only validates the configuration; supervision policy and the daemon arrive in later phases. See [ROADMAP.md](ROADMAP.md).
 > The CLI usage below describes the target behaviour.
+> Learning notes for the current phase: [docs/phase-2-process-lifecycle.md](docs/phase-2-process-lifecycle.md).
 
 ## Features
 
@@ -232,13 +233,22 @@ taskmaster/
   cli.py             # argument parsing + config validation (daemon wiring in later phases)
   config.py          # YAML loading, strict validation, normalization
   model.py           # DaemonConfig, ProgramConfig, Autorestart, TaskmasterConfig
+  process.py         # spawn, poll, signals, ManagedProcess stop timer
   ctl.py             # taskmasterctl placeholder (readline shell in Phase 5)
 tests/
   test_smoke.py
+  fakes.py           # FakeBackend / FakeHandle for deterministic unit tests
+  helpers.py         # polling/timeout helpers, python_cmd, running_process
   unit/test_config.py
   unit/test_cli.py
+  unit/test_process.py
+  integration/test_process_spawn.py
+  integration/test_process_stop.py
+  fixtures/          # graceful_term.py, ignore_term.py, spawn_child.py
 examples/
   taskmaster.yml
+docs/
+  phase-2-process-lifecycle.md
 ```
 
 Planned in later phases:
@@ -247,14 +257,10 @@ Planned in later phases:
 taskmaster/
   daemon.py          # double-fork, pidfile, signal wakeup, event loop
   supervisor.py      # state machine: start/stop/restart/reload policy
-  process.py         # OS process backend (spawn, signal, poll)
   logging_setup.py   # daemon logger configuration
   protocol.py        # NDJSON request/response codec (shared with client)
   server.py          # AF_UNIX socket server integration with event loop
   ctl.py             # full taskmasterctl client + readline shell
-tests/
-  integration/
-  fixtures/          # helper programs (crash loop, ignore SIGTERM, chatty)
 ```
 
 ## 42 notes

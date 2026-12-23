@@ -106,13 +106,16 @@ These are the choices baked into the README. You should be able to defend each o
 
 **Learn:** `subprocess.Popen`, file descriptors, `os.killpg`, `poll()`, signals, zombie reaping.
 
-- [ ] `ProcessHandle` / `SubprocessBackend`: spawn with `cwd`, `env` (daemon env merged with program env), `umask`, `stdin=DEVNULL`, stdout/stderr to `DEVNULL` or appended files, `start_new_session=True`, `close_fds=True`.
-- [ ] Record pid, monotonic start time, instance name (`web_00`).
-- [ ] `poll()` via `Popen.poll()` to detect exits and capture exit code. (Do not mix a global `os.waitpid(-1)` with `Popen.poll()` — they would steal each other's children. If you prefer raw `os.fork`/`exec`, commit to that and use `waitpid(-1, WNOHANG)`; `Popen` is less error-prone for a first version.)
-- [ ] Stop: send `stopsignal` with `os.killpg`, wait `stoptime`, then `SIGKILL` the group. Do not block the main loop while waiting — record a deadline and let the loop check it.
-- [ ] Integration tests with fixtures: `sleep`, a script that traps `TERM` and exits after 1s, a script that ignores `TERM` (must be `SIGKILL`ed after `stoptime`), a spawner that starts a grandchild (verify group kill reaches it), a `0` `starttime`/`stoptime` border case.
+- [x] `ProcessHandle` / `SubprocessBackend`: spawn with `cwd`, `env` (daemon env merged with program env), `umask`, `stdin=DEVNULL`, stdout/stderr to `DEVNULL` or appended files, `start_new_session=True`, `close_fds=True`.
+- [x] Record pid, monotonic start time, instance name (`web_00`).
+- [x] `poll()` via `Popen.poll()` to detect exits and capture exit code. (Do not mix a global `os.waitpid(-1)` with `Popen.poll()` — they would steal each other's children. If you prefer raw `os.fork`/`exec`, commit to that and use `waitpid(-1, WNOHANG)`; `Popen` is less error-prone for a first version.)
+- [x] Stop: send `stopsignal` with `os.killpg`, wait `stoptime`, then `SIGKILL` the group. Do not block the main loop while waiting — record a deadline and let the loop check it.
+- [x] Integration tests with fixtures: `sleep`, a script that traps `TERM` and exits after a short delay, a script that ignores `TERM` (must be `SIGKILL`ed after `stoptime`), a spawner that starts a grandchild (verify group kill reaches it), a `0` `stoptime` border case.
 
 **Done when:** you can start and stop a single process from a test, including stubborn ones and process trees.
+
+> Explanations, edge cases, and the full test map for this phase:
+> [docs/phase-2-process-lifecycle.md](docs/phase-2-process-lifecycle.md).
 
 ---
 
