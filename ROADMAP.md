@@ -79,10 +79,10 @@ These are the choices baked into the README. You should be able to defend each o
 
 **Goal:** an installable package with tooling, no behaviour yet.
 
-- [ ] `pyproject.toml` (setuptools or hatchling) with runtime dep `PyYAML`, dev deps `pytest`, `ruff`; console scripts `taskmaster = taskmaster.cli:main` and `taskmasterctl = taskmaster.ctl:main`.
-- [ ] Package skeleton under `taskmaster/` and `tests/`; `python -m taskmaster --version` works.
-- [ ] `ruff check .` and `ruff format --check .` pass; `pytest` collects and runs one trivial test.
-- [ ] Make a throwaway spike in `/tmp` to check `subprocess.Popen(["/bin/sh", "-c", "sleep 5"], start_new_session=True)` and killing its group.
+- [x] `pyproject.toml` (setuptools or hatchling) with runtime dep `PyYAML`, dev deps `pytest`, `ruff`; console scripts `taskmaster = taskmaster.cli:main` and `taskmasterctl = taskmaster.ctl:main`.
+- [x] Package skeleton under `taskmaster/` and `tests/`; `python -m taskmaster --version` works.
+- [x] `ruff check .` and `ruff format --check .` pass; `pytest` collects and runs one trivial test.
+- [x] Make a throwaway spike in `/tmp` to check `subprocess.Popen(["/bin/sh", "-c", "sleep 5"], start_new_session=True)` and killing its group.
 
 **Done when:** fresh venv, `pip install -e ".[dev]"`, `pytest` green.
 
@@ -92,11 +92,11 @@ These are the choices baked into the README. You should be able to defend each o
 
 **Learn:** dataclasses, `frozen=True`/`slots`, `typing`, custom exceptions, `pathlib`, enum, writing helpful error messages.
 
-- [ ] Define `DaemonConfig`, `ProgramConfig`, `Autorestart` enum. Normalize defaults in one place (`__post_init__` or factories).
-- [ ] Parse YAML with `yaml.safe_load`. Reject non-mapping root, unknown keys, missing `cmd`, bad enum values, negative numbers, unknown signal names (validate against `signal.Signals`), invalid `stopsignal` like `KILL`? (supervisor allows signals; at least reject non-existent names), `numprocs < 1`.
-- [ ] Normalize: `exitcodes` scalar -> list; `env` scalar values -> `str`; `umask` octal int or string -> int in `0..0o777`; relative paths resolved relative to the **config file's directory** (as documented in README; an explicit `workingdir: .` means the config dir); `stopsignal: "TERM"` -> `signal.SIGTERM` while keeping the original name for status/logs.
-- [ ] Distinct exception type carrying file/field context; catch it in CLI to print `config error: programs.web.starttime: must be >= 0`.
-- [ ] Tests for the YAML gotchas above, default values, every validation failure, and one valid full example config (`examples/taskmaster.yml`).
+- [x] Define `DaemonConfig`, `ProgramConfig`, `Autorestart` enum. Normalize defaults in one place (`__post_init__` or factories).
+- [x] Parse YAML with `yaml.safe_load`. Reject non-mapping root, unknown keys, missing `cmd`, bad enum values, negative numbers, unknown signal names (validate against `signal.Signals`), `numprocs < 1`.
+- [x] Normalize: `exitcodes` scalar -> list; `env` scalar values -> `str`; `umask` octal int or string -> int in `0..0o777`; relative paths resolved relative to the **config file's directory** (as documented in README; an explicit `workingdir: .` means the config dir); `stopsignal: "TERM"` -> `signal.SIGTERM` while keeping the original name for status/logs.
+- [x] Distinct exception type carrying file/field context; catch it in CLI to print `config error: programs.web.starttime: must be >= 0`.
+- [x] Tests for the YAML gotchas above, default values, every validation failure, and one valid full example config (`examples/taskmaster.yml`).
 
 **Done when:** unit tests cover all fields and failure modes; no OS/process code exists yet.
 

@@ -3,8 +3,8 @@
 A job control daemon in the spirit of [supervisord](http://supervisord.org/), written in Python for the 42 Taskmaster project.
 It starts and supervises long-running programs from a YAML configuration file, restarts them according to policy, logs what happens, and lets you control everything from a shell.
 
-> **Status:** design and planning. The code is being built phase by phase; see [ROADMAP.md](ROADMAP.md).
-> The CLI and config shown below describe the target behaviour.
+> **Status:** Phase 1 complete — configuration loading and validation are implemented (`taskmaster.config`, `taskmaster.model`) with unit tests. `taskmaster -c FILE` currently validates the configuration; process supervision and the daemon arrive in later phases. See [ROADMAP.md](ROADMAP.md).
+> The CLI usage below describes the target behaviour.
 
 ## Features
 
@@ -126,16 +126,17 @@ programs:
 | `exitcodes`    | int or list of ints          | `[0]`         | Exit codes considered "expected". |
 | `startretries` | int >= 0                     | `3`           | Attempts allowed before giving up (`FATAL`). |
 | `starttime`    | number (seconds) >= 0        | `1`           | Must stay alive this long to count as successfully started. |
-| `stopsignal`   | signal name                  | `TERM`        | Signal sent to ask the process to stop gracefully. |
+| `stopsignal`   | signal name                  | `TERM`        | Signal sent to ask the process to stop gracefully. Accepts names with or without the `SIG` prefix, case-insensitive (`TERM`, `SIGTERM`, `usr1`). |
 | `stoptime`     | number (seconds) >= 0        | `10`          | Wait after `stopsignal` before sending `SIGKILL`. |
 | `stdout`       | `NONE` or path               | `NONE`        | Discard or append child stdout to a file. |
 | `stderr`       | `NONE` or path               | `NONE`        | Discard or append child stderr to a file. |
 | `env`          | mapping string -> scalar     | `{}`          | Extra environment variables on top of the daemon's environment. Scalar values are stored as strings. |
 | `workingdir`   | path                         | daemon's cwd  | Working directory for the child. Must exist when the process starts. |
-| `umask`        | octal int with leading zero  | `022`         | File creation mask for the child. |
+| `umask`        | octal int with leading zero  | `022`         | File creation mask for the child. Accepts `022` (YAML octal int), `"022"`, or `0o22`; valid range `000`–`777`. |
 
 Config parsing is strict: unknown keys, wrong types, invalid signals and bad values are reported with a useful error message, and a bad reload never replaces the running config.
 Relative paths in the file (`logfile`, `pidfile`, `socket`, `stdout`, `stderr`, `workingdir`) are resolved from the configuration file's directory.
+`env` values may be strings, numbers, or booleans and are converted with `str()`; `env: null` means an empty environment block. Program names may contain letters, digits, `_` and `-` (not starting with `-`).
 
 ## Usage
 
@@ -220,27 +221,40 @@ Testing strategy (details in [ROADMAP.md](ROADMAP.md#testing-strategy)):
 - **Integration tests** with real short-lived helper scripts: crash loops, ignored `SIGTERM`, heavy output, reload preservation, daemon + client over a temporary socket.
 - No `time.sleep`-based assertions; poll with a timeout helper instead.
 
-## Repository layout (planned)
+## Repository layout
+
+Implemented so far:
 
 ```
 taskmaster/
-  __main__.py        # `python -m taskmaster` -> daemon entry point
-  cli.py             # argument parsing, daemonize wrapper, foreground flag
+  __init__.py        # package version
+  __main__.py        # `python -m taskmaster` entry point
+  cli.py             # argument parsing + config validation (daemon wiring in later phases)
+  config.py          # YAML loading, strict validation, normalization
+  model.py           # DaemonConfig, ProgramConfig, Autorestart, TaskmasterConfig
+  ctl.py             # taskmasterctl placeholder (readline shell in Phase 5)
+tests/
+  test_smoke.py
+  unit/test_config.py
+  unit/test_cli.py
+examples/
+  taskmaster.yml
+```
+
+Planned in later phases:
+
+```
+taskmaster/
   daemon.py          # double-fork, pidfile, signal wakeup, event loop
-  config.py          # YAML loading, dataclasses, validation, diffing
-  model.py           # ProcessConfig, ProgramConfig, DaemonConfig, states
   supervisor.py      # state machine: start/stop/restart/reload policy
-  process.py         # OS process backend (spawn, signal, poll) + protocol
+  process.py         # OS process backend (spawn, signal, poll)
   logging_setup.py   # daemon logger configuration
   protocol.py        # NDJSON request/response codec (shared with client)
   server.py          # AF_UNIX socket server integration with event loop
-  ctl.py             # taskmasterctl client + readline shell
+  ctl.py             # full taskmasterctl client + readline shell
 tests/
-  unit/
   integration/
   fixtures/          # helper programs (crash loop, ignore SIGTERM, chatty)
-examples/
-  taskmaster.yml
 ```
 
 ## 42 notes
